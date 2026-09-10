@@ -16,7 +16,7 @@ This repo is the official implementation of Genie Envisioner: A Unified World Fo
 
 ## News
 
-- [2026.05.28] 📄 [Genie Envisioner - Act v2.0](https://ge-act-v2.github.io/) is released.
+- [2026.09.10] 📄 **[Genie Envisioner - Act v2.0](https://ge-act-v2.github.io/) is released.**
 
 - [2026.05.28] 📄 [Genie Envisioner - Sim v2.0](https://ge-sim-v2.github.io/) is released.
  
