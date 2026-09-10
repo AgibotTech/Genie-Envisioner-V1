@@ -16,6 +16,8 @@ This repo is the official implementation of Genie Envisioner: A Unified World Fo
 
 ## News
 
+- [2026.05.28] 📄 [Genie Envisioner - Act v2.0](https://ge-act-v2.github.io/) is released.
+
 - [2026.05.28] 📄 [Genie Envisioner - Sim v2.0](https://ge-sim-v2.github.io/) is released.
  
 - [2025.12.18] 📚️ The [weights of GE-Act trained on Calvin](https://www.modelscope.cn/models/agibot_world/Genie-Envisioner/file/view/master/ge_act_calvin.safetensors) is released.
