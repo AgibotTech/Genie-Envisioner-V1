@@ -607,13 +607,20 @@ class CustomPipeline(DiffusionPipeline, FromSingleFileMixin):
                 The input image to condition the generation on. Must be an image, a list of images or a `torch.Tensor`.
             prompt (`str` or `List[str]`, *optional*):
                 The prompt or prompts to guide the image generation. If not defined, one has to pass `prompt_embeds`.
+            n_prev (`int`, defaults to `4`):
+                Number of previous frames kept as memory. The first `n_prev` latent frames condition the run and are
+                carried into the next chunk when `n_chunk > 1`; total latent length is `n_prev + chunk`.
                 instead.
-            height (`int`, defaults to `512`):
-                The height in pixels of the generated image. This is set to 480 by default for the best results.
-            width (`int`, defaults to `704`):
-                The width in pixels of the generated image. This is set to 848 by default for the best results.
-            num_frames (`int`, defaults to `161`):
-                The number of video frames to generate
+            negative_prompt (`str` or `List[str]`, *optional*):
+                The prompt or prompts not to guide the generation. Used only when classifier-free guidance is on.
+            height (`int`, defaults to `192`):
+                The height in pixels of the generated image. Latents are built at height // vae_spatial_compression_ratio.
+            width (`int`, defaults to `256`):
+                The width in pixels of the generated image. Latents are built at width // vae_spatial_compression_ratio.
+            chunk (`int`, defaults to `8`):
+                Number of new latent frames generated per chunk. Total latent length is `n_prev + chunk`.
+            frame_rate (`int`, defaults to `30`):
+                Frame rate used to derive the RoPE interpolation scale from the VAE's temporal compression ratio.
             num_inference_steps (`int`, *optional*, defaults to 50):
                 The number of denoising steps. More denoising steps usually lead to a higher quality image at the
                 expense of slower inference.
@@ -650,24 +657,37 @@ class CustomPipeline(DiffusionPipeline, FromSingleFileMixin):
                 The timestep at which generated video is decoded.
             decode_noise_scale (`float`, defaults to `None`):
                 The interpolation factor between random noise and denoised latents at the decode timestep.
-            output_type (`str`, *optional*, defaults to `"pil"`):
-                The output format of the generate image. Choose between
-                [PIL](https://pillow.readthedocs.io/en/stable/): `PIL.Image.Image` or `np.array`.
-            return_dict (`bool`, *optional*, defaults to `True`):
+            return_dict (`bool`, *optional*, defaults to `False`):
                 Whether or not to return a `CustomPipelineOutput` instead of a plain tuple.
             attention_kwargs (`dict`, *optional*):
                 A kwargs dictionary that if specified is passed along to the `AttentionProcessor` as defined under
                 `self.processor` in
                 [diffusers.models.attention_processor](https://github.com/huggingface/diffusers/blob/main/src/diffusers/models/attention_processor.py).
-            callback_on_step_end (`Callable`, *optional*):
-                A function that calls at the end of each denoising steps during the inference. The function is called
-                with the following arguments: `callback_on_step_end(self: DiffusionPipeline, step: int, timestep: int,
-                callback_kwargs: Dict)`. `callback_kwargs` will include a list of all tensors as specified by
-                `callback_on_step_end_tensor_inputs`.
-            callback_on_step_end_tensor_inputs (`List`, *optional*):
-                The list of tensor inputs for the `callback_on_step_end` function. The tensors specified in the list
-                will be passed as `callback_kwargs` argument. You will only be able to include variables listed in the
-                `._callback_tensor_inputs` attribute of your pipeline class.
+            return_init (`bool`, defaults to `True`):
+                Whether the returned video starts with the input conditioning frames.
+            n_view (`int`, defaults to `3`):
+                Number of camera views in the batch; the decoded batch is expanded to `batch_size * n_view`.
+            return_action (`bool`, defaults to `False`):
+                Also denoise the action stream and return it as `preds["action"]`. Only single-chunk action
+                prediction is supported (`n_chunk` must be 1).
+            action_chunk (`int`, defaults to `57`):
+                Length of the action horizon.
+            action_dim (`int`, defaults to `14`):
+                Dimension of a single action vector.
+            return_video (`bool`, defaults to `True`):
+                Decode and return the video. When `False` only the first (most noisy) timestep computes video and
+                the transformer state is buffered instead, which is much cheaper for action-only inference.
+            noise_seed (`int`, *optional*):
+                Fixes the VAE sampling mode to `argmax` and seeds both the video and action generators, making the
+                run deterministic.
+            history_action_state (`torch.Tensor`, *optional*):
+                Previous action state, concatenated for the uncond/cond batch when guidance is enabled.
+            pixel_wise_timestep (`bool`, defaults to `True`):
+                Build a per-token timestep mask instead of a per-frame indicator.
+            n_chunk (`int`, defaults to `1`):
+                Number of autoregressive chunks; each chunk re-seeds from the last `n_prev` frames of the previous one.
+            show_progress (`bool`, defaults to `False`):
+                Enable the denoising progress bar.
             max_sequence_length (`int` defaults to `128 `):
                 Maximum sequence length to use with the `prompt`.
 
