@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 import numpy as np
 import pandas as pd
 import tqdm
@@ -7,10 +7,8 @@ import argparse
 
 
 def load_data(data_path, key="action"):
-    data = pd.read_parquet(data_path)
-    data = np.stack([data[key][i] for i in range(data[key].shape[0])])
-    # data = np.stack([data[key][i][0] for i in range(data[key].shape[0])])
-    return data 
+    data = pd.read_parquet(data_path, columns=[key])
+    return np.stack(data[key].to_numpy())
 
 
 def cal_statistic(data, _filter=True):
@@ -29,20 +27,25 @@ def get_statistics(data_root, data_name, data_type, save_path, action_key="actio
     
     assert(data_type in ["joint", "eef"])
 
-    data_path_list = os.listdir(data_root)
-    data_path_list.sort()
-    if nrnd <= len(data_path_list):
-        data_path_list = np.random.choice(data_path_list, nrnd)
+    # Keep each episode separate so deltas never span two recordings.
+    directory = Path(data_root)
+    if (directory / "data").is_dir():
+        directory = directory / "data"
+    data_path_list = sorted(directory.glob("*.parquet")) + sorted(directory.glob("chunk-*/*.parquet"))
+    if not data_path_list:
+        raise ValueError(f"No Parquet episodes found in {directory}")
+    if nrnd < len(data_path_list):
+        data_path_list = np.random.choice(data_path_list, nrnd, replace=False)
 
     data_list = []
     state_list = []
     delta_data_list = []
     for data_path in tqdm.tqdm(data_path_list):
-        data = load_data(os.path.join(data_root, data_path), action_key)
+        data = load_data(data_path, action_key)
         data_list.append(data)
         delta_data = data[1:] - data[:-1]
         delta_data_list.append(delta_data)
-        state = load_data(os.path.join(data_root, data_path), state_key)
+        state = load_data(data_path, state_key)
         state_list.append(state)
 
     data_list = np.concatenate(data_list, axis=0)
@@ -128,7 +131,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('--data_root', default="PATH/TO/YOUR/DATASET")
     parser.add_argument('--data_name', default="YOUR_CUSTOM_DATASET")
-    parser.add_argument('--data_type', default="joints")
+    parser.add_argument('--data_type', choices=["joint", "eef"], default="joint")
     parser.add_argument('--action_key', default="action")
     parser.add_argument('--state_key', default="observation.state")
     parser.add_argument('--save_path', default="PATH/OF/JSON/FILE")
