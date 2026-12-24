@@ -20,6 +20,25 @@ def gen_batch_ray_parellel(intrinsic,c2w,W,H):
     return rays_d, rays_o, viewdir
 
 
+def _center_crop_intrinsics(fx, fy, cx, cy, original_res, size):
+    # Match Resize(min(size)): the long side is truncated to an integer pixel count.
+    height, width = original_res
+    short_side = min(size)
+    resized_height = int(short_side * height / min(original_res))
+    resized_width = int(short_side * width / min(original_res))
+
+    def offset(resized, target):
+        # CenterCrop pads a short dimension before cropping a longer one.
+        if resized < target:
+            return -((target - resized) // 2)
+        return round((resized - target) / 2)
+
+    sx, sy = resized_width / width, resized_height / height
+    return (fx * sx, fy * sy,
+            cx * sx - offset(resized_width, size[1]),
+            cy * sy - offset(resized_height, size[0]))
+
+
 def intrinsic_transform(intrinsic, original_res, size, transform_mode):
     fx, fy, cx, cy = intrinsic[0,0], intrinsic[1,1], intrinsic[0,2], intrinsic[1,2]
     original_height = original_res[0]
@@ -37,23 +56,7 @@ def intrinsic_transform(intrinsic, original_res, size, transform_mode):
         cy_new = cy * scale_height
 
     elif transform_mode == 'center_crop_resize':
-        if original_height <= original_width:
-            scale_ratio = min(size) / original_height
-        else:
-            scale_ratio = min(size) / original_width
-        resize_height = scale_ratio * original_height
-        resize_width = scale_ratio * original_width
-
-        fx_new = fx * scale_ratio
-        fy_new = fy * scale_ratio
-        cx_new = cx * scale_ratio
-        cy_new = cy * scale_ratio
-
-        crop_height = size[0]
-        crop_width = size[1]
-        cx_new = cx_new * (crop_width / resize_width)
-        cy_new = cy_new * (crop_height / resize_height)
-    
+        fx_new, fy_new, cx_new, cy_new = _center_crop_intrinsics(fx, fy, cx, cy, original_res, size)
     else:
         raise NotImplementedError('No such transformation mode for image!')
     
@@ -82,23 +85,7 @@ def intrinsic_transform_batch(intrinsic, original_res, size, transform_mode):
         cy_new = cy * scale_height
 
     elif transform_mode == 'center_crop_resize':
-        if original_height <= original_width:
-            scale_ratio = min(size) / original_height
-        else:
-            scale_ratio = min(size) / original_width
-        resize_height = scale_ratio * original_height
-        resize_width = scale_ratio * original_width
-
-        fx_new = fx * scale_ratio
-        fy_new = fy * scale_ratio
-        cx_new = cx * scale_ratio
-        cy_new = cy * scale_ratio
-
-        crop_height = size[0]
-        crop_width = size[1]
-        cx_new = cx_new * (crop_width / resize_width)
-        cy_new = cy_new * (crop_height / resize_height)
-    
+        fx_new, fy_new, cx_new, cy_new = _center_crop_intrinsics(fx, fy, cx, cy, original_res, size)
     else:
         raise NotImplementedError('No such transformation mode for image!')
     
