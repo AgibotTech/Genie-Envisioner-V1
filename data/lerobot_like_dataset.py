@@ -269,9 +269,11 @@ class CustomLeRobotDataset(Dataset):
         if self.fix_sidx is not None and self.fix_mem_idx is not None:
             action_indexes = list(range(self.fix_sidx, self.fix_sidx+self.action_chunk))
             frame_indexes = action_indexes[::self.video_temporal_stride]
-            action_indexes = np.clip(action_indexes, a_min=0, a_max=total_frames-1)
-            frame_indexes = np.clip(frame_indexes, a_min=0, a_max=total_frames-1)
-            return self.fix_mem_idx + frame_indexes, self.fix_mem_idx + action_indexes
+            # Concatenate memory and prediction indices instead of broadcasting their sum.
+            memory = list(self.fix_mem_idx)
+            frame_indexes = np.clip(memory + frame_indexes, 0, total_frames - 1).tolist()
+            action_indexes = np.clip(memory + action_indexes, 0, total_frames - 1).tolist()
+            return frame_indexes, action_indexes
 
         chunk_end = random.randint(self.action_chunk, total_frames+self.action_chunk)
 
