@@ -298,8 +298,11 @@ class CustomLeRobotDataset(Dataset):
         #     indexes[int(i)] for i in range(0, self.sample_n_frames-self.action_chunk-1)
         # ]
         mem_candidates = indexes[:-self.action_chunk]
-        if len(mem_candidates)<self.n_previous-1:
-            mem_candidates = [1,]*(self.n_previous-1) + mem_candidates
+        if len(mem_candidates) < self.n_previous:
+            # Random sampling reserves the newest observation and draws the rest
+            # without replacement. Pad only the missing prefix.
+            first = mem_candidates[0] if mem_candidates else video_end[0]
+            mem_candidates = [first] * (self.n_previous - len(mem_candidates)) + mem_candidates
 
         if self.previous_pick_mode == 'uniform':
             mem_indexes = [mem_candidates[int(i)] for i in np.linspace(0, len(mem_candidates)-1, self.n_previous).tolist()]
