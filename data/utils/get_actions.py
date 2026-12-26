@@ -62,11 +62,11 @@ def get_actions_joint(gripper, all_joints=None, slices=None, delta_act_sidx=None
         delta_act_sidx = 1
 
     if slices is None:
-        ### the first frame is repeated to fill memory
-        n = all_ends_p.shape[0]-1+delta_act_sidx
-        slices = [0,]*(delta_act_sidx-1) + list(range(all_ends_p.shape[0]))
-    else:
-        n = len(slices)
+        # Fill the history with frame zero. Each subsequent frame has a predecessor.
+        if len(all_joints) == 0:
+            raise ValueError("Cannot infer joint action slices from an empty episode")
+        slices = [0] * delta_act_sidx + list(range(1, len(all_joints)))
+    n = len(slices)
 
     all_abs_actions = np.zeros([n, n_arm_joints*2+2])
     all_delta_actions = np.zeros([n-delta_act_sidx, n_arm_joints*2+2])
