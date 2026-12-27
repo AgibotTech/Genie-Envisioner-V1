@@ -448,11 +448,11 @@ class CustomLeRobotDataset(Dataset):
         ### data[self.state_key]  with the shape of T*C: [[1.0, 1.0, 1.0, ...], ...]
         try:
             if self.extra_parquet_index:
-                action = np.stack([data[self.action_key][i][0] for i in range(data[self.action_key].shape[0])])
-                state = np.stack([data[self.state_key][i][0] for i in range(data[self.state_key].shape[0])])
+                action = np.stack([row[0] for row in data[self.action_key]])
+                state = np.stack([row[0] for row in data[self.state_key]])
             else:
-                action = np.stack([data[self.action_key][i] for i in range(data[self.action_key].shape[0])])
-                state = np.stack([data[self.state_key][i] for i in range(data[self.state_key].shape[0])])
+                action = np.stack(data[self.action_key].to_list())
+                state = np.stack(data[self.state_key].to_list())
         except:
             raise ValueError("We currently only support action and state data with the shape of T*C!")
 
