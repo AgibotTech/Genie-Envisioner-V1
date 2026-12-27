@@ -14,12 +14,16 @@ def get_actions_eef(gripper, all_ends_p=None, all_ends_o=None, slices=None, delt
     if delta_act_sidx is None:
         delta_act_sidx = 1
 
+    # A zero-history window still needs a predecessor for its first delta.
+    # Keep it for differencing only, so frame zero never wraps to the end.
+    no_history = delta_act_sidx == 0
+    if no_history:
+        delta_act_sidx = 1
+        if slices is not None and len(slices):
+            slices = [max(0, int(slices[0]) - 1), *slices]
     if slices is None:
-        ### the first frame is repeated to fill memory
-        n = all_ends_p.shape[0]-1+delta_act_sidx
-        slices = [0,]*(delta_act_sidx-1) + list(range(all_ends_p.shape[0]))
-    else:
-        n = len(slices)
+        slices = [0] * (delta_act_sidx - 1) + list(range(len(all_ends_p)))
+    n = len(slices)
 
     all_left_rpy = []
     all_right_rpy = []
@@ -53,6 +57,8 @@ def get_actions_eef(gripper, all_ends_p=None, all_ends_o=None, slices=None, delt
             all_delta_actions[i-delta_act_sidx, 10:13] = normalize_angles(all_delta_actions[i-delta_act_sidx, 10:13])
             all_delta_actions[i-delta_act_sidx, 13] = gripper[slices[i], 1]
 
+    if no_history:
+        all_abs_actions = all_abs_actions[1:]
     return all_abs_actions, all_delta_actions
 
 
