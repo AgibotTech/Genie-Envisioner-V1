@@ -378,8 +378,7 @@ class CustomLeRobotDataset(Dataset):
         # find = []
         for step_caption in step_captions:
             if self.step_recap_map is not None:
-                recap_list = self.step_recap_map.get(step_caption,[])
-                recap_list.append(step_caption)
+                recap_list = self.step_recap_map.get(step_caption, []) + [step_caption]
                 step_caption = np.random.choice(recap_list,1)
                 newcap.append(str(step_caption[0]))
             else:
@@ -388,8 +387,7 @@ class CustomLeRobotDataset(Dataset):
         newcap = ", ".join(newcap)
         newcap = newcap.replace(" the "," ")
         if self.task_recap_map is not None:
-            task_recap_list = self.task_recap_map.get(task_caption,[])
-            task_recap_list.append(task_caption)
+            task_recap_list = self.task_recap_map.get(task_caption, []) + [task_caption]
             task_newcap = np.random.choice(task_recap_list,1)
             task_newcap = str(task_newcap[0])
             fullcap = task_newcap + ": " + newcap
